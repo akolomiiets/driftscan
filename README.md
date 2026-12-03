@@ -92,6 +92,18 @@ directory (so Root paths stay distinct; driftscan warns about duplicates), then 
 default `.`) so annotation file paths, HTML links and the Markdown summary can link source locations (it assumes all parts were scanned from that same directory); in GitHub Actions it links `file:line` to the commit
 when `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` and `GITHUB_SHA` are set.
 
+Provider cache: in CI (`CI` or `GITHUB_ACTIONS` is `true`), when neither `TF_PLUGIN_CACHE_DIR` nor `plugin_cache_dir`
+in the terraform CLI config is set, `scan` uses one temp dir as `TF_PLUGIN_CACHE_DIR` for all Roots and removes it at
+exit, with `TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true` so Roots without a lock file reuse it instead of
+rewriting a provider binary that other Roots' plans are running. Without it every Root installs its own copy of each provider (the AWS provider is over 700 MB), which fills a
+hosted runner's disk after about 15 Roots. Each Root's `.terraform` then links into that dir, so a later step that runs
+terraform in the same checkout must run `terraform init` again, and a `.terraform.lock.hcl` written by the scan holds
+only the runner platform's checksum, so do not commit it. Locally nothing is set. If you set your own cache and commit
+no lock files, set `TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true` too, for the same reason. A failed `init` reports the last
+lines of terraform's output (quoted strings redacted; with `TF_LOG` output only the headline); after 5 consecutive directories fail
+init with the same full-disk or registry-unreachable error, the remaining Roots are reported as skipped instead of
+retrying the registry.
+
 `scan` and `report` also print GitHub Actions annotations (`::error`, `::warning`, `::notice`) for new and
 changed Findings, so they show up on the run and on the pull request diff. `-annotations auto|on|off` (default
 `auto`: on when `GITHUB_ACTIONS` is `true`) controls it; `-annotate-pending=false` leaves out pending changes.

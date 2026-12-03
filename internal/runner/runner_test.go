@@ -14,7 +14,9 @@ import (
 const fakeTF = `#!/bin/sh
 echo "$1 ws=$TF_WORKSPACE" >> "$LOG"
 case "$1" in
-  init) if [ -e "$FAIL_INIT" ]; then echo 'Error: boom' >&2; exit 1; fi ;;
+  init) if [ -n "$CACHE_LOG" ]; then echo "$TF_PLUGIN_CACHE_DIR $TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE" >> "$CACHE_LOG"; fi
+        if [ -s "$FAIL_INIT" ]; then cat "$FAIL_INIT" >&2; exit 1; fi
+        if [ -e "$FAIL_INIT" ]; then echo 'Error: boom' >&2; exit 1; fi ;;
   workspace) printf '  default\n* blue\n' ;;
   show) echo '{"format_version":"1.2"}' ;;
 esac

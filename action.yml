@@ -9,7 +9,7 @@ inputs:
     description: driftscan release tag to install, e.g. v0.1.0. Pin it; there is no "latest".
     required: true
   args:
-    description: Arguments passed to driftscan, split on whitespace (no quoting), e.g. "scan -baseline baseline.json -slack".
+    description: Arguments passed to driftscan, split on whitespace (no quoting), e.g. "scan -baseline baseline.json -slack". If TF_PLUGIN_CACHE_DIR is unset, scan shares a temp provider cache across Roots and removes it at exit.
     default: scan
   working-directory:
     description: Directory driftscan runs in.

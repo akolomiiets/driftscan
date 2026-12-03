@@ -218,7 +218,16 @@ func cmdScan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stderr, "driftscan %s: scanning %d Roots with %s (concurrency %d)\n", version, len(roots), cfg.Binary, cfg.Concurrency)
 
-	raw := scan.Run(ctx, cfg, roots, runner.Exec{Binary: cfg.Binary, Dir: *dir}, time.Now(), "driftscan "+version)
+	cache, err := runner.DefaultPluginCache(os.Getenv)
+	if err != nil {
+		fmt.Fprintln(stderr, "driftscan: plugin cache:", err)
+		return exitError
+	}
+	if cache != "" {
+		defer os.RemoveAll(cache)
+		fmt.Fprintf(stderr, "driftscan: TF_PLUGIN_CACHE_DIR not set, sharing %s across Roots for this scan\n", cache)
+	}
+	raw := scan.Run(ctx, cfg, roots, runner.Exec{Binary: cfg.Binary, Dir: *dir, PluginCacheDir: cache}, time.Now(), "driftscan "+version)
 	if shardN > 1 {
 		raw.Shard = fmt.Sprintf("%d/%d", shardI, shardN)
 		raw.Partial = true
